@@ -607,47 +607,49 @@ namespace Parking_project.Controllers
                     return NotFound(ApiResponse<object>.NotFound($"Transaksioni with id {transaksioniId} not found."));
                 }
 
-                DateTime KohaDaljes = DateTime.UtcNow;
-                TimeSpan difference = KohaDaljes - gettransaksioni.KohaHyrjes;
-                int diff = (int)difference.TotalHours;
-
-                var getDetajet = await _db.Detajet
-                                        .Where(c => gettransaksioni.CilsimiId == c.CilsimetiId)
-                                        .Where(t => (t.ToHour < diff) || (t.FromHour <= diff && t.ToHour > diff) || (t.FromHour <= diff && t.ToHour == null))
-                                        .Include(c => c.CilsimetParkimit).ToListAsync();
-
-                if (getDetajet.Count() == 0)
-                {
-                    return NotFound(ApiResponse<object>.NotFound($"Detajet with cilsim id {gettransaksioni.CilsimiId} not found."));
-                }
-                decimal CmimiParking = 0;
-                ++diff;
-                foreach (var item in getDetajet)
-                {
-                    if (item.ToHour == null)
-                    {
-                        int diffDetaj = diff - item.FromHour;
-                        CmimiParking += diffDetaj * item.Cmimi;
-                    }
-                    else if (item.ToHour < diff)
-                    {
-                        int diffDetaj = (int)item.ToHour - item.FromHour;
-                        CmimiParking += diffDetaj * item.Cmimi;
-                    }
-                    else if (item.ToHour >= diff && item.FromHour < diff)
-                    {
-                        int diffDetaj = diff - item.FromHour;
-                        CmimiParking += diffDetaj * item.Cmimi;
-                    }
-                }
-
                 var getSherbimet = await _db.TransaksionDetaj.Where(t => t.TransaksionId == transaksioniId).Include(c => c.Sherbimi).ToListAsync();
-
-                var parking = getSherbimet.Where(s => s.SherbimiId == gettransaksioni.Cilsimet.SherbimiId).FirstOrDefault();
-                if (parking != null)
+                if(gettransaksioni.Statusi == "Pending")
                 {
-                    parking.Cmimi = CmimiParking;
-                    await _db.SaveChangesAsync();
+                    DateTime KohaDaljes = DateTime.UtcNow;
+                    TimeSpan difference = KohaDaljes - gettransaksioni.KohaHyrjes;
+                    int diff = (int)difference.TotalHours;
+
+                    var getDetajet = await _db.Detajet
+                                            .Where(c => gettransaksioni.CilsimiId == c.CilsimetiId)
+                                            .Where(t => (t.ToHour < diff) || (t.FromHour <= diff && t.ToHour > diff) || (t.FromHour <= diff && t.ToHour == null))
+                                            .Include(c => c.CilsimetParkimit).ToListAsync();
+
+                    if (getDetajet.Count() == 0)
+                    {
+                        return NotFound(ApiResponse<object>.NotFound($"Detajet with cilsim id {gettransaksioni.CilsimiId} not found."));
+                    }
+                    decimal CmimiParking = 0;
+                    ++diff;
+                    foreach (var item in getDetajet)
+                    {
+                        if (item.ToHour == null)
+                        {
+                            int diffDetaj = diff - item.FromHour;
+                            CmimiParking += diffDetaj * item.Cmimi;
+                        }
+                        else if (item.ToHour < diff)
+                        {
+                            int diffDetaj = (int)item.ToHour - item.FromHour;
+                            CmimiParking += diffDetaj * item.Cmimi;
+                        }
+                        else if (item.ToHour >= diff && item.FromHour < diff)
+                        {
+                            int diffDetaj = diff - item.FromHour;
+                            CmimiParking += diffDetaj * item.Cmimi;
+                        }
+                    }
+
+                    var parking = getSherbimet.Where(s => s.SherbimiId == gettransaksioni.Cilsimet.SherbimiId).FirstOrDefault();
+                    if (parking != null)
+                    {
+                        parking.Cmimi = CmimiParking;
+                        await _db.SaveChangesAsync();
+                    }
                 }
 
                 TransaksionRead transaksionRead = new TransaksionRead

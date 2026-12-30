@@ -170,7 +170,7 @@ namespace Parking_project.Controllers
 
                 worksheet.Cells[row, 7].Value = 18;
 
-                worksheet.Cells[row, 8].Formula = $"F{row}*G{row}/100";
+                worksheet.Cells[row, 8].Formula = $"F{row}-(F{row}/(1+G{row}/100))";
 
                 worksheet.Cells[row, 9].Formula = $"F{row}-H{row}";
                 worksheet.Cells[row, 9].Style.Fill.PatternType = ExcelFillStyle.Solid;
